@@ -31,15 +31,15 @@ The microservice exposes REST endpoints for analytics consumption, accessible on
 
 ```mermaid
 flowchart LR
+  Kafka[Apache Kafka]
   Client([Client])
   Grafana[Grafana]
-  Kafka[Apache Kafka]
 
   subgraph analytics["radio-analytics"]
+    Actuator[Spring Boot Actuator]
     Consumer["Kafka Consumer<br/>(listener)"]
     DLQ["Dead Letter Event"]
     API[REST Controllers]
-    Actuator[Spring Boot Actuator]
     subgraph Service["Service Layer"]
       EventProcessing["Event Processing"]
       Realtime[Realtime Analytics]
@@ -55,8 +55,8 @@ flowchart LR
     end
   end
 
-  DB[(PostgreSQL)]
   Alloy[Alloy]
+  DB[(PostgreSQL)]
 
   Client --> Grafana
   Kafka --> Consumer
@@ -75,14 +75,14 @@ flowchart LR
   API --> Realtime
   API --> Report
 
-  Scheduler --> Engine
-
-  Realtime --> Engine
-
-  KPIs -- reads --> DB
   Scheduler -- writes --> DB
+  Scheduler --> Engine
+  Realtime --> Engine
+  KPIs -- reads --> DB
 
   analytics -. OTLP .-> Alloy
+
+  DB ~~~ Alloy
 
   style analytics fill:#fff,stroke:#d0d7de
   style Engine fill:#fff,stroke:#d0d7de
