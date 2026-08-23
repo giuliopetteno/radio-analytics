@@ -13,6 +13,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.OffsetDateTime;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -23,7 +25,9 @@ public class OrganizationEventProcessingService {
 
 	@Transactional
 	public void process(OrganizationEvent event) {
-		if (processedEventService.isProcessed(event.eventId())) {
+		var processed = processedEventService.markAsProcessed(event.eventId(), EntityType.ORGANIZATION.name(), OffsetDateTime.now());
+
+		if (!processed) {
 			log.info("Event {} already processed, skipping", event.eventId());
 			return;
 		}
@@ -43,7 +47,6 @@ public class OrganizationEventProcessingService {
 			organizationSnapshotRepository.save(organizationSnapshot);
 		}
 
-		processedEventService.markAsProcessed(event.eventId(), EntityType.ORGANIZATION.name());
 		log.info("Event {} processed successfully", event.eventId());
 	}
 

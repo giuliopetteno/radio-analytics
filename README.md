@@ -27,6 +27,83 @@ The microservice exposes REST endpoints for analytics consumption, accessible on
 - Full telemetry emission, designed for consumption by an external observability stack
 - API documentation
 
+## Architecture
+
+```mermaid
+flowchart LR
+  Client([Client])
+  Grafana[Grafana]
+  Kafka[Apache Kafka]
+
+  subgraph analytics["radio-analytics"]
+    Consumer["Kafka Consumer<br/>(listener)"]
+    DLQ["Dead Letter Event"]
+    API[REST Controllers]
+    Actuator[Spring Boot Actuator]
+    subgraph Service["Service Layer"]
+      EventProcessing["Event Processing"]
+      Realtime[Realtime Analytics]
+      Scheduler["Analytics Report<br/>(scheduler)"]
+      Report["Analytics Report"]
+      end
+    Persistence["Hibernate / JPA"]
+
+    subgraph Engine["Analytics Engine"]
+      subgraph KPIs["KPI Queries"]
+        Concurrency["Virtual Threads<br/>Structured Concurrency"]
+      end
+    end
+  end
+
+  DB[(PostgreSQL)]
+  Alloy[Alloy]
+
+  Client --> Grafana
+  Kafka --> Consumer
+  Grafana --> API
+  Grafana --> Actuator
+
+  Consumer --> EventProcessing
+  Consumer -. failure .-> DLQ
+
+  DLQ --> Persistence
+  EventProcessing --> Persistence
+
+  Persistence --> DB
+  Report -- reads --> DB
+
+  API --> Realtime
+  API --> Report
+
+  Scheduler --> Engine
+
+  Realtime --> Engine
+
+  KPIs -- reads --> DB
+  Scheduler -- writes --> DB
+
+  analytics -. OTLP .-> Alloy
+
+  style analytics fill:#fff,stroke:#d0d7de
+  style Engine fill:#fff,stroke:#d0d7de
+  style Service fill:#fff,stroke:#d0d7de
+
+  classDef app fill:#f6f8fa,stroke:#d0d7de,color:#24292f
+  classDef broker fill:#79c0ff,stroke:#79c0ff,color:#0d1117
+  classDef persistence fill:#336791,stroke:#336791,color:#000
+  classDef observability fill:#f9a825,stroke:#f9a825,color:#0d1117
+  classDef concurrency fill:#a371f7,stroke:#a371f7,color:#0d1117
+  classDef consumer fill:#6ec77a,stroke:#6ec77a,color:#0d1117
+
+  class Consumer,DLQ,Engine,Concurrency,KPIs,EventProcessing,Persistence,API,Actuator,Scheduler,Realtime,Report app
+  class Client app
+  class Concurrency concurrency
+  class Kafka broker
+  class Consumer consumer
+  class DB persistence
+  class Grafana,Alloy observability
+```
+
 ## Technology Stack
 
 - Java 26

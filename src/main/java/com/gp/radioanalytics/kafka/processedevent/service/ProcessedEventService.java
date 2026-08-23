@@ -5,6 +5,7 @@ import com.gp.radioanalytics.kafka.processedevent.repository.ProcessedEventRepos
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Service
@@ -12,8 +13,8 @@ import java.util.UUID;
 public class ProcessedEventService {
 	private final ProcessedEventRepository processedEventRepository;
 
-	public boolean isProcessed(UUID eventId) {
-		return processedEventRepository.existsById(eventId);
+	public boolean markAsProcessed(UUID eventId, String entityType, OffsetDateTime processedAt) {
+		return processedEventRepository.insertIfAbsent(eventId, entityType, processedAt) == 1;
 	}
 
 	public void markAsProcessed(UUID eventId, String entityType) {
@@ -23,5 +24,9 @@ public class ProcessedEventService {
 				.entityType(entityType)
 				.build()
 		);
+	}
+
+	public boolean isProcessed(UUID eventId) {
+		return processedEventRepository.existsById(eventId);
 	}
 }
